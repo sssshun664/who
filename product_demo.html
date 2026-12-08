@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>製品デモ（入力と出力）</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --text:#1d232b; --muted:#5f6b78; --line:#e2e6eb;
+  --accent:#1f6feb; --accent-soft:#e8f0fe; --mark:#fff4d6; --mark-line:#f0c24b;
+  --code-bg:#f3f5f8; --code-text:#24303d; --key:#7b3fb8; --str:#0f7b5f; --num:#b4580e;
+  --disabled:#a4adb8; --danger:#c0392b; --danger-soft:#fdecea;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14181d; --panel:#1b2027; --text:#e4e8ee; --muted:#9aa5b1; --line:#2c333c;
+    --accent:#6ea8ff; --accent-soft:#1f2c40; --mark:#3a3220; --mark-line:#a8873a;
+    --code-bg:#161b21; --code-text:#d5dde6; --key:#c49bf0; --str:#6fd3b0; --num:#f0a868;
+    --disabled:#5b6571; --danger:#ff7b6e; --danger-soft:#3a1f1d;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14181d; --panel:#1b2027; --text:#e4e8ee; --muted:#9aa5b1; --line:#2c333c;
+  --accent:#6ea8ff; --accent-soft:#1f2c40; --mark:#3a3220; --mark-line:#a8873a;
+  --code-bg:#161b21; --code-text:#d5dde6; --key:#c49bf0; --str:#6fd3b0; --num:#f0a868;
+  --disabled:#5b6571; --danger:#ff7b6e; --danger-soft:#3a1f1d;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+  font-size:15px; line-height:1.6;
+}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.app{display:grid; grid-template-columns:260px minmax(0,1fr); min-height:100vh}
+.app > div{min-width:0}
+
+/* ---- 製品一覧 ---- */
+nav{background:var(--panel); border-right:1px solid var(--line); padding:20px 0; overflow-y:auto; max-height:100vh; position:sticky; top:0}
+nav h1{font-size:13px; font-weight:600; color:var(--muted); margin:0 20px 12px; letter-spacing:.04em}
+.cat{margin:0 0 10px}
+.cat-name{font-size:12px; color:var(--muted); padding:4px 20px}
+.prod{display:block; width:100%; text-align:left; border:0; background:none; color:var(--text);
+  font:inherit; font-size:14px; padding:5px 20px 5px 28px; cursor:pointer}
+.prod:hover:not(:disabled){background:var(--accent-soft)}
+.prod[aria-current="true"]{background:var(--accent-soft); color:var(--accent); font-weight:600; box-shadow:inset 3px 0 0 var(--accent)}
+.prod:disabled{color:var(--disabled); cursor:default}
+.mobile-select{display:none}
+
+/* ---- デモ本体 ---- */
+main{padding:28px 32px 48px; max-width:1040px; width:100%}
+.head-top{display:flex; align-items:flex-start; justify-content:space-between; gap:12px}
+.head h2{font-size:24px; margin:0 0 4px}
+.head p{margin:0; color:var(--muted)}
+.theme-btn{flex:none; font:inherit; font-size:13px; border:1px solid var(--line); background:var(--panel); color:var(--text);
+  border-radius:6px; padding:4px 12px; cursor:pointer}
+.theme-btn:hover{background:var(--accent-soft)}
+.badges{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap}
+.badge{font-size:12px; border:1px solid var(--line); border-radius:4px; padding:1px 8px; color:var(--muted)}
+
+section{background:var(--panel); border:1px solid var(--line); border-radius:8px; margin-top:20px}
+.sec-h{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  padding:12px 18px; border-bottom:1px solid var(--line)}
+.sec-h h3{font-size:14px; margin:0}
+.sec-b{padding:16px 18px}
+
+.samples{display:flex; gap:6px; flex-wrap:wrap}
+.chip{font:inherit; font-size:13px; border:1px solid var(--line); background:var(--panel); color:var(--text);
+  border-radius:999px; padding:3px 12px; cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--accent); background:var(--accent-soft); color:var(--accent); font-weight:600}
+
+/* 入力 */
+.req{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px;
+  background:var(--code-bg); color:var(--code-text); border-radius:6px; padding:10px 12px; overflow-x:auto; white-space:nowrap}
+.req .m{color:var(--accent); font-weight:700; margin-right:8px}
+.req .hl{background:var(--mark); outline:1px solid var(--mark-line); border-radius:3px; padding:0 2px}
+.req-body{margin-top:8px; white-space:normal; padding:8px 0}
+.req-body div{white-space:pre; padding:0 12px; min-height:20px}
+.req-body div.hlline{background:var(--mark)}
+.req-note{font-size:13px; color:var(--muted); margin-top:8px}
+.params{width:100%; border-collapse:collapse; margin-top:12px; font-size:14px}
+.params th,.params td{text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top}
+.params th{font-size:12px; color:var(--muted); font-weight:500}
+.params td:first-child{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; white-space:nowrap}
+.params td:nth-child(2){word-break:break-all}
+.params tr.user td{background:var(--mark)}
+.noinput{font-size:14px; background:var(--code-bg); border-radius:6px; padding:12px 14px}
+
+/* 出力（コードと注釈を2列で並べる） */
+.out{display:grid; grid-template-columns:max-content minmax(220px,1fr); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:13px; background:var(--code-bg); color:var(--code-text); border-radius:6px; padding:10px 0; overflow-x:auto}
+.out > pre{margin:0; font:inherit; white-space:pre; padding:0 16px 0 12px; min-height:21px; line-height:21px}
+.out > .note{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+  font-size:12.5px; color:var(--text); padding:0 12px; border-left:2px solid transparent; min-height:21px; line-height:21px; white-space:nowrap}
+.out > .key{background:var(--mark)}
+.out > .note.key{border-left-color:var(--mark-line)}
+.k{color:var(--key)} .s{color:var(--str)} .n{color:var(--num)} .dim{color:var(--muted)}
+.out-foot{font-size:12px; color:var(--muted); margin-top:8px}
+
+/* 画像出力（スクリーンショットの作例） */
+.shot{border:1px solid var(--line); border-radius:8px; overflow:hidden; max-width:640px; background:#fff; color:#1d232b}
+.shot-bar{display:flex; align-items:center; gap:6px; background:#e9ecf0; padding:6px 10px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; color:#5f6b78}
+.shot-bar i{width:9px; height:9px; border-radius:50%; background:#c4cad2; display:inline-block}
+.shot-bar span{margin-left:8px; background:#fff; border-radius:4px; padding:1px 8px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.shot-legit .top{background:#123c69; color:#fff; padding:10px 16px; display:flex; justify-content:space-between; font-size:13px}
+.shot-legit .hero{padding:28px 16px; background:linear-gradient(135deg,#e8f0fa,#f8fbff)}
+.shot-legit .hero b{font-size:20px; display:block; color:#123c69}
+.shot-legit .menu{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:12px 16px 18px; font-size:12px}
+.shot-legit .menu div{border:1px solid #dde3ea; border-radius:6px; padding:10px; text-align:center}
+.shot-phish{padding:18px 16px 24px; background:#f4f5f7}
+.shot-phish .warn{background:#fdecea; color:#b3261e; border:1px solid #f5c2bd; border-radius:6px; padding:8px 10px; font-size:12px; margin-bottom:14px}
+.shot-phish .box{background:#fff; border:1px solid #dde3ea; border-radius:8px; padding:16px; max-width:300px; margin:0 auto; font-size:12px}
+.shot-phish .box b{display:block; font-size:15px; margin-bottom:10px; color:#123c69}
+.shot-phish .f{border:1px solid #c9d0d8; border-radius:4px; padding:6px 8px; margin-bottom:8px; color:#8a939d}
+.shot-phish .btn{background:#123c69; color:#fff; text-align:center; border-radius:4px; padding:7px}
+
+/* AI（会話）の入出力 */
+.bubble{border-radius:10px; padding:10px 14px; max-width:640px; white-space:pre-wrap}
+.bubble.user{background:var(--accent-soft); margin-left:auto}
+.bubble.ai{background:var(--code-bg)}
+.tools{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:10px; font-size:13px; color:var(--muted)}
+.tools code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; background:var(--mark); border:1px solid var(--mark-line); border-radius:4px; padding:1px 6px; color:var(--text)}
+
+/* 契約形態・概念 */
+.group-h{font-size:13px; color:var(--muted); margin:14px 0 6px}
+.group-h:first-child{margin-top:0}
+.items{display:flex; flex-wrap:wrap; gap:6px}
+.item{font:inherit; font-size:13px; border:1px solid var(--line); border-radius:6px; padding:3px 10px; background:var(--panel); color:var(--text)}
+button.item{cursor:pointer; border-color:var(--accent); color:var(--accent)}
+button.item:hover{background:var(--accent-soft)}
+.plain{margin:0; padding-left:1.2em}
+.plain li{margin:2px 0}
+.caution{font-size:13px; color:var(--muted); margin-top:12px}
+
+.point{display:grid; grid-template-columns:120px 1fr; gap:6px 12px; font-size:14px; margin:0}
+.point dt{color:var(--muted)}
+.point dd{margin:0}
+
+footer{font-size:12px; color:var(--muted); margin-top:24px}
+
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  nav{display:none}
+  .mobile-select{display:block; padding:12px 16px; background:var(--panel); border-bottom:1px solid var(--line)}
+  .mobile-select select{width:100%; font:inherit; padding:6px; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px}
+  main{padding:20px 16px 40px}
+  .point{grid-template-columns:1fr}
+  .point dt{margin-top:6px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav aria-label="製品一覧">
+    <h1>製品一覧</h1>
+    <div id="nav"></div>
+  </nav>
+  <div>
+    <div class="mobile-select"><select id="mnav" aria-label="製品を選ぶ"></select></div>
+    <main id="main"></main>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   データ定義
+   - CATALOG: 左の製品一覧（分類・製品名）。
+   - DEMOS:   製品ごとのデモ内容。製品を追加・修正するときはここを編集する。
+
+   DEMOS の書き方
+   - kind: "api"（既定）/ "feed"（入力なしで配信）/ "ai"（会話）/ "bundle"（契約形態）/ "concept" / "note"
+   - request: method, endpoint, params（パラメータ表）, body（POSTの本文）, note（手順の補足）
+       値の中の {q} や {mode} は、各サンプルの q / vars で置き換わる。
+       params の user:true は「お客様が指定する値」で、黄色く強調される。
+   - samples: label, q, vars, point（この結果の要点）, output, notes
+       サンプルごとに request を上書きできる（別のエンドポイントを見せるとき）。
+       output がオブジェクトならJSONとして表示。notes は「パス → 注釈」。
+       output.type が "text" / "image" / "chat" のものは専用の表示になる。
+   - 出力のフィールド名は公開ドキュメント（2026-12-02取得）に準拠。値はすべて架空の作例。
+   ========================================================= */
+const MORE = "__MORE__";   // JSONの「…（以下省略）」
+const KEY = "＊＊＊＊＊＊";
+const P_KEY = {name:"apiKey", value:KEY, desc:"契約ごとに発行されるキー"};
+
+const CATALOG = [
+  ["WHOIS/ドメイン", ["WHOIS API","Bulk WHOIS API","WHOIS History API"]],
+  ["関連ドメイン", ["Reverse WHOIS API","Domains & Subdomains Discovery API"]],
+  ["登録・空き状況", ["Domain Availability API","Domain Info API"]],
+  ["DNS", ["DNS Lookup API","DNS Chronicle API","Reverse DNS/MX/NS API"]],
+  ["IP/インフラ", ["Reverse IP API","IP Geolocation API","IP Netblocks API"]],
+  ["アクセス元属性", ["VPN & Proxy Detection API"]],
+  ["脅威情報", ["Domain Reputation API","Threat Intelligence API","First Watch Malicious Domains"]],
+  ["ブランド監視", ["Brand Alert API","Registrant Alert API","Bulk Registration Risk（旧Typosquatting）"]],
+  ["メール", ["Email Verification API","Bulk Email Verification API"]],
+  ["Web/証明書", ["Website Categorization API","Screenshot API","SSL Certificates API"]],
+  ["攻撃面", ["Attack Surface Discovery API"]],
+  ["調査・統合", ["Domain Research Suite","Security Intelligence Suite","Enterprise API Packages"]],
+  ["AI/連携", ["MCP Server","Jake AI","Domain Intelligence Advisor"]],
+];
+
+const DEMOS = {
+
+/* ---------------- WHOIS/ドメイン ---------------- */
+"WHOIS API": {
+  summary: "ドメイン名を1件渡すと、そのドメインの登録情報（いつ・どこで・誰が登録したか）が返る。",
+  delivery: ["API（1件ずつ即時）", "Web画面（WHOIS Lookup）"],
+  usage: "ドメインがいつ作られたか、誰が持っているかの確認。取引先サイトの確認や、不審なURLの一次調査に使う。",
+  request: {
+    method: "GET",
+    endpoint: "https://www.whoisxmlapi.com/whoisserver/WhoisService",
+    params: [P_KEY,
+      {name:"domainName", value:"{q}", desc:"調べたいドメイン名", user:true},
+      {name:"outputFormat", value:"JSON", desc:"JSON または XML"}],
+  },
+  outputNote: "主要な項目だけを抜粋。実際の応答には、連絡先・生のWHOISテキスト・レジストリ側の記録など40以上の項目が含まれる。",
+  samples: [
+    { label:"長く使われているドメイン", q:"minato-bank.example",
+      point:"2004年に登録され、約22年使われている。登録者は日本の組織として公開されている。",
+      output:{WhoisRecord:{
+        domainName:"minato-bank.example",
+        createdDate:"2004-04-01T00:00:00Z",
+        updatedDate:"2026-03-15T02:10:44Z",
+        expiresDate:"2030-04-01T00:00:00Z",
+        registrant:{organization:"Minato Bank, Ltd.", country:"JAPAN", countryCode:"JP"},
+        registrarName:"Example Registrar, Inc.",
+        nameServers:{hostNames:["ns1.minato-bank.example","ns2.minato-bank.example"]},
+        status:"clientTransferProhibited",
+        domainAvailability:"UNAVAILABLE",
+        estimatedDomainAge:8287 }},
+      notes:{
+        "WhoisRecord.createdDate":"登録日：2004年4月1日",
+        "WhoisRecord.expiresDate":"有効期限：2030年まで",
+        "WhoisRecord.registrant.organization":"登録者の組織名（公開）",
+        "WhoisRecord.registrant.country":"登録者の国：日本",
+        "WhoisRecord.registrarName":"登録を受け付けた事業者",
+        "WhoisRecord.estimatedDomainAge":"ドメインの年齢：約22年（日数）" } },
+    { label:"3日前に登録されたドメイン", q:"minato-bank-login.example",
+      point:"3日前に登録されたばかりで、登録者は非公開。正規サイトに似た名前で新しく作られたドメインは、なりすましに使われることがある。",
+      output:{WhoisRecord:{
+        domainName:"minato-bank-login.example",
+        createdDate:"2026-12-06T09:41:12Z",
+        updatedDate:"2026-12-06T09:41:15Z",
+        expiresDate:"2027-12-06T09:41:12Z",
+        registrant:{name:"REDACTED FOR PRIVACY", organization:"REDACTED FOR PRIVACY", country:"REDACTED FOR PRIVACY"},
+        registrarName:"Sample Registrar LLC",
+        nameServers:{hostNames:["ns1.fast-dns.example","ns2.fast-dns.example"]},
+        status:"clientTransferProhibited",
+        domainAvailability:"UNAVAILABLE",
+        dataError:"MASKED_WHOIS_DATA",
+        estimatedDomainAge:3 }},
+      notes:{
+        "WhoisRecord.createdDate":"登録日：3日前",
+        "WhoisRecord.registrant.organization":"登録者：非公開",
+        "WhoisRecord.dataError":"一部の項目が伏せられている印",
+        "WhoisRecord.estimatedDomainAge":"ドメインの年齢：3日" } },
+    { label:"まだ登録されていないドメイン", q:"minato-bank-app.example",
+      point:"誰も登録していない。登録情報そのものが存在しないため、空き状況だけが返る。",
+      output:{WhoisRecord:{
+        domainName:"minato-bank-app.example",
+        dataError:"MISSING_WHOIS_DATA",
+        domainAvailability:"AVAILABLE" }},
+      notes:{
+        "WhoisRecord.dataError":"登録情報がない（未登録）",
+        "WhoisRecord.domainAvailability":"登録できる状態" } },
+  ],
+},
+
+"Bulk WHOIS API": {
+  summary: "ドメイン名のリストを渡すと、各ドメインの登録情報がまとめて返る。",
+  delivery: ["Bulk API（リストで一括）", "Web画面（CSVで最大50万件）"],
+  usage: "取引先や自社保有ドメインのリストを、1件ずつではなくまとめて点検する。",
+  request: {
+    method: "POST",
+    endpoint: "https://www.whoisxmlapi.com/BulkWhoisLookup/bulkServices/bulkWhois",
+    note: "① リストを送ると受付番号（requestId）が返る　② 受付番号を /getRecords に送って結果を受け取る（下の出力は②）",
+    body: {apiKey:KEY, domains:"{list}", outputFormat:"JSON"},
+    params: [P_KEY,
+      {name:"domains", value:"{listText}", desc:"調べたいドメインのリスト", user:true},
+      {name:"outputFormat", value:"JSON", desc:"JSON または XML"}],
+  },
+  outputNote: "各ドメインの whoisRecord の中身は WHOIS API と同じ形式（ここでは2項目だけ抜粋）。",
+  samples: [
+    { label:"取引先3社のドメイン",
+      vars:{list:["minato-bank.example","kaigan-shoji.example","hikari-logistics.example"], listText:"3件のドメイン"},
+      point:"3件の登録情報がまとめて返る。1件だけ、最近登録されたドメインが混ざっている。",
+      output:{
+        requestId:"5f0c2a7e-…",
+        totalRecords:3, recordsProcessed:3, recordsLeft:0,
+        whoisRecords:[
+          {index:1, domainName:"minato-bank.example", whoisRecordStatus:0,
+           whoisRecord:{createdDate:"2004-04-01T00:00:00Z", registrarName:"Example Registrar, Inc."}},
+          {index:2, domainName:"kaigan-shoji.example", whoisRecordStatus:0,
+           whoisRecord:{createdDate:"2012-05-10T00:00:00Z", registrarName:"Overseas Registrar Ltd."}},
+          {index:3, domainName:"hikari-logistics.example", whoisRecordStatus:0,
+           whoisRecord:{createdDate:"2026-11-20T03:12:09Z", registrarName:"Sample Registrar LLC"}} ] },
+      notes:{
+        "totalRecords":"受け付けた件数",
+        "recordsLeft":"残り0件＝すべて処理済み",
+        "whoisRecords[0].whoisRecord.createdDate":"2004年登録",
+        "whoisRecords[1].whoisRecord.createdDate":"2012年登録",
+        "whoisRecords[2].whoisRecord.createdDate":"2026年11月登録（最近）" } },
+    { label:"取得できない行を含むリスト",
+      vars:{list:["minato-bank.example","old-partner.example"], listText:"2件のドメイン"},
+      point:"WHOIS情報が取れなかったドメインは、状態コードと一覧で分かる。登録が切れている可能性のあるドメインを洗い出せる。",
+      output:{
+        requestId:"9a41d6b3-…",
+        totalRecords:2, recordsProcessed:2, recordsLeft:0,
+        domains:["old-partner.example"],
+        whoisRecords:[
+          {index:1, domainName:"minato-bank.example", whoisRecordStatus:0,
+           whoisRecord:{createdDate:"2004-04-01T00:00:00Z", registrarName:"Example Registrar, Inc."}},
+          {index:2, domainName:"old-partner.example", whoisRecordStatus:2} ] },
+      notes:{
+        "domains":"WHOIS情報がなかったドメインの一覧",
+        "whoisRecords[0].whoisRecordStatus":"0＝取得できた",
+        "whoisRecords[1].whoisRecordStatus":"2＝WHOIS情報を取得できなかった" } },
+  ],
+},
+
+"WHOIS History API": {
+  summary: "ドメイン名を渡すと、そのドメインの過去の登録情報が時系列で返る。",
+  delivery: ["API", "Web画面（WHOIS History Lookup）", "データベース"],
+  usage: "過去の登録者や登録内容の変化を確認する。今は非公開になっている登録者を、過去の記録からたどる。",
+  request: {
+    method: "GET",
+    endpoint: "https://whois-history.whoisxmlapi.com/api/v1",
+    params: [P_KEY,
+      {name:"domainName", value:"{q}", desc:"調べたいドメイン名", user:true},
+      {name:"mode", value:"{mode}", desc:"preview＝件数だけ／purchase＝記録をすべて取得"}],
+  },
+  outputNote: "各記録の主要な項目だけを抜粋。実際は登録日・有効期限・ネームサーバー・各連絡先なども含まれる。",
+  samples: [
+    { label:"持ち主が変わったドメイン", q:"kaigan-shoji.example", vars:{mode:"purchase"},
+      point:"今の登録者は非公開だが、過去の記録から、2021年に海外の別組織へ持ち主が変わっていたことが分かる。",
+      output:{recordsCount:3, records:[
+        {domainType:"added", audit:{createdDate:"2013-02-11 08:00:00 UTC"}, registrarName:"Example Registrar, Inc.",
+         registrantContact:{organization:"Kaigan Shoji Co., Ltd.", country:"JAPAN"}},
+        {domainType:"updated", audit:{createdDate:"2021-08-30 10:15:00 UTC"}, registrarName:"Overseas Registrar Ltd.",
+         registrantContact:{organization:"Kaigan Trading Inc.", country:"SINGAPORE"}},
+        {domainType:"updated", audit:{createdDate:"2025-04-02 06:40:00 UTC"}, registrarName:"Overseas Registrar Ltd.",
+         registrantContact:{organization:"REDACTED FOR PRIVACY", country:"REDACTED FOR PRIVACY"}} ]},
+      notes:{
+        "recordsCount":"過去の記録が3件",
+        "records[0].audit.createdDate":"2013年に取得した記録",
+        "records[0].registrantContact.organization":"当時の登録者",
+        "records[1].registrantContact.organization":"2021年に別の組織へ",
+        "records[1].registrantContact.country":"国も変わった",
+        "records[2].registrantContact.organization":"現在は非公開" } },
+    { label:"件数だけ確認（preview）", q:"kaigan-shoji.example", vars:{mode:"preview"},
+      point:"まず過去の記録が何件あるかだけを確認し、必要なときに中身を取り出す。",
+      output:{recordsCount:3},
+      notes:{ "recordsCount":"記録が3件ある。中身は purchase で取得" } },
+  ],
+},
+
+/* ---------------- 関連ドメイン ---------------- */
+"Reverse WHOIS API": {
+  summary: "登録者名・組織名・メールアドレスなどを渡すと、その情報で登録されたドメインの一覧が返る。",
+  delivery: ["API", "Web画面（Reverse WHOIS Search）"],
+  usage: "1つの手がかり（組織名・メールなど）から、同じ登録者のドメインを洗い出す。",
+  request: {
+    method: "POST",
+    endpoint: "https://reverse-whois.whoisxmlapi.com/api/v2",
+    body: {apiKey:KEY, searchType:"historic", mode:"{mode}", basicSearchTerms:{include:["{q}"]}},
+    params: [P_KEY,
+      {name:"basicSearchTerms.include", value:"{q}", desc:"探したい語（組織名・氏名・メールなど。最大4語）", user:true},
+      {name:"searchType", value:"historic", desc:"current＝今の記録／historic＝過去の記録も含む"},
+      {name:"mode", value:"{mode}", desc:"preview＝件数だけ／purchase＝一覧を取得（1回最大1万件）"}],
+  },
+  samples: [
+    { label:"組織名で件数を確認（preview）", q:"Kaigan Trading Inc.", vars:{mode:"preview"},
+      point:"この組織名を登録情報に含むドメインが14件あることが分かる。",
+      output:{domainsCount:14},
+      notes:{ "domainsCount":"該当するドメインが14件" } },
+    { label:"同じ条件で一覧を取得（purchase）", q:"Kaigan Trading Inc.", vars:{mode:"purchase"},
+      point:"同じ組織名で登録された（登録されていた）ドメインの一覧が返る。",
+      output:{nextPageSearchAfter:null, domainsCount:14,
+        domainsList:["kaigan-trading.example","kaigan-pay.example","kaigan-shoji.example","kaigan-support-login.example",MORE]},
+      notes:{
+        "domainsCount":"14件",
+        "domainsList[2]":"取引先のドメインも同じ組織だった",
+        "domainsList[3]":"ログイン画面のような名前も含まれる" } },
+  ],
+},
+
+"Domains & Subdomains Discovery API": {
+  summary: "キーワードを渡すと、その語を含むドメイン名・サブドメイン名の一覧が返る。",
+  delivery: ["API", "Web画面"],
+  usage: "社名やブランド名を含むドメイン・サブドメインを一覧にする。",
+  request: {
+    method: "POST",
+    endpoint: "https://domains-subdomains-discovery.whoisxmlapi.com/api/v2",
+    body: {apiKey:KEY, domains:{include:["{q}"]}},
+    params: [P_KEY,
+      {name:"domains.include", value:"{q}", desc:"ドメイン名に含まれる語（* が使える。最大4語）", user:true}],
+  },
+  samples: [
+    { label:"社名を含むドメイン", q:"minato-bank*",
+      point:"社名を含むドメインが5件ある。自社が把握していないものが混ざっていないか確認できる。",
+      output:{domainsCount:5,
+        domainsList:["minato-bank.example","minato-bank-app.example","minato-bank-card.example","minato-bank-login.example","minato-bank-secure.example"],
+        nextPageSearchAfter:""},
+      notes:{
+        "domainsCount":"5件見つかった",
+        "domainsList[0]":"自社の正規ドメイン",
+        "domainsList[3]":"自社のものか要確認" } },
+    { label:"社名を含むサブドメイン", q:"*minato*",
+      request:{ body:{apiKey:KEY, subdomains:{include:["{q}"]}},
+        params:[P_KEY, {name:"subdomains.include", value:"{q}", desc:"サブドメイン名に含まれる語（* が使える）", user:true}] },
+      point:"ドメイン名だけでなく、他人のドメインの下に作られた「minato」を含む名前も見つかる。",
+      output:{domainsCount:3,
+        domainsList:["minato.secure-login.example","minato-bank.free-hosting.example","dev.minato-bank.example"],
+        nextPageSearchAfter:""},
+      notes:{
+        "domainsList[0]":"他人のドメインの下に作られた名前",
+        "domainsList[2]":"自社の開発用サブドメイン" } },
+  ],
+},
+
+/* ---------------- 登録・空き状況 ---------------- */
+"Domain Availability API": {
+  summary: "ドメイン名を渡すと、登録できる状態か（空いているか）が返る。",
+  delivery: ["API", "Web画面"],
+  usage: "新しいサービス名のドメインが取れるか確認する。",
+  request: {
+    method: "GET",
+    endpoint: "https://domain-availability.whoisxmlapi.com/api/v1",
+    params: [P_KEY,
+      {name:"domainName", value:"{q}", desc:"調べたいドメイン名", user:true},
+      {name:"mode", value:"DNS_AND_WHOIS", desc:"DNS_ONLY＝速い／DNS_AND_WHOIS＝より正確"}],
+  },
+  samples: [
+    { label:"空いているドメイン", q:"minato-bank-pay.example",
+      point:"まだ誰も登録していないので、取得できる。",
+      output:{DomainInfo:{domainAvailability:"AVAILABLE", domainName:"minato-bank-pay.example"}},
+      notes:{ "DomainInfo.domainAvailability":"AVAILABLE＝登録できる" } },
+    { label:"使われているドメイン", q:"minato-bank.example",
+      point:"すでに登録されているので、取得できない。",
+      output:{DomainInfo:{domainAvailability:"UNAVAILABLE", domainName:"minato-bank.example"}},
+      notes:{ "DomainInfo.domainAvailability":"UNAVAILABLE＝登録済み" } },
+  ],
+},
+
+"Domain Info API": {
+  summary: "ドメイン名を渡すと登録情報が返る。今は非公開の項目は、過去に公開されていた値で補われる。",
+  delivery: ["API", "データベース"],
+  usage: "非公開になった登録者の項目を、過去の公開値で補う。",
+  request: {
+    method: "GET",
+    endpoint: "https://domain-info.whoisxmlapi.com/api/v1",
+    params: [P_KEY, {name:"domainName", value:"{q}", desc:"調べたいドメイン名", user:true}],
+  },
+  outputNote: "各項目は fieldName・fieldValue・auditDate・isEmptyOrRedactedNow の4つで表される（ここでは一部を抜粋）。",
+  samples: [
+    { label:"非公開の項目を補える", q:"kaigan-shoji.example",
+      point:"今は非公開の登録者名と国が、直前に公開されていた値で補われている。",
+      output:{domainName:"kaigan-shoji.example",
+        data:[{fieldName:"createdDateISO8601", fieldValue:"2012-05-10T00:00:00+00:00", auditDate:"2026-12-01T02:00:00+00:00", isEmptyOrRedactedNow:false}, MORE],
+        registrantContact:[
+          {fieldName:"organization", fieldValue:"Kaigan Trading Inc.", auditDate:"2025-03-28T06:40:00+00:00", isEmptyOrRedactedNow:true},
+          {fieldName:"country", fieldValue:"SINGAPORE", auditDate:"2025-03-28T06:40:00+00:00", isEmptyOrRedactedNow:true}, MORE]},
+      notes:{
+        "data[0].fieldValue":"登録日（今も公開）",
+        "registrantContact[0].fieldValue":"今は非公開。直前の公開値で補完",
+        "registrantContact[0].auditDate":"その値を最後に確認した日",
+        "registrantContact[0].isEmptyOrRedactedNow":"true＝現在は非公開" } },
+    { label:"最初から非公開", q:"minato-bank-login.example",
+      point:"登録された時から非公開のドメインは、過去の公開値がないため補えない。",
+      output:{domainName:"minato-bank-login.example",
+        registrantContact:[{fieldName:"organization", fieldValue:null, isEmptyOrRedactedNow:true}, MORE]},
+      notes:{ "registrantContact[0].fieldValue":"過去にも公開されていない＝補えない" } },
+  ],
+},
+
+/* ---------------- DNS ---------------- */
+"DNS Lookup API": {
+  summary: "ドメイン名を渡すと、現在のDNSの設定（WebサーバーのIP、メールサーバーなど）が返る。",
+  delivery: ["API", "Web画面"],
+  usage: "ドメインが今どのサーバー（Web・メール）を使っているかを確認する。",
+  request: {
+    method: "GET",
+    endpoint: "https://www.whoisxmlapi.com/whoisserver/DNSService",
+    params: [P_KEY,
+      {name:"domainName", value:"{q}", desc:"調べたいドメイン名", user:true},
+      {name:"type", value:"_all", desc:"取得するレコードの種類（A・MX・TXT など。_all＝すべて）"},
+      {name:"outputFormat", value:"JSON", desc:"JSON または XML"}],
+  },
+  outputNote: "各レコードの主要な項目だけを抜粋。",
+  samples: [
+    { label:"普通に運用されているドメイン", q:"minato-bank.example",
+      point:"Webサーバー・メールサーバー・送信元の宣言（SPF）がそろっている。",
+      output:{DNSData:{domainName:"minato-bank.example", dnsTypes:"_all", dnsRecords:[
+        {dnsType:"A", name:"minato-bank.example.", ttl:300, address:"203.0.113.10"},
+        {dnsType:"MX", name:"minato-bank.example.", ttl:3600, priority:10, target:"mail.minato-bank.example."},
+        {dnsType:"NS", name:"minato-bank.example.", ttl:86400, target:"ns1.minato-bank.example."},
+        {dnsType:"TXT", name:"minato-bank.example.", ttl:3600, strings:["v=spf1 ip4:203.0.113.0/24 -all"]} ]}},
+      notes:{
+        "DNSData.dnsRecords[0].address":"WebサーバーのIPアドレス",
+        "DNSData.dnsRecords[1].target":"メールの受信サーバー",
+        "DNSData.dnsRecords[2].target":"DNSを管理するサーバー",
+        "DNSData.dnsRecords[3].strings":"送信してよいサーバーの宣言（SPF）" } },
+    { label:"作られたばかりのドメイン", q:"minato-bank-login.example",
+      point:"Webサーバーだけが用意され、メール関連の設定（MX・SPF）がない。",
+      output:{DNSData:{domainName:"minato-bank-login.example", dnsTypes:"_all", dnsRecords:[
+        {dnsType:"A", name:"minato-bank-login.example.", ttl:60, address:"198.51.100.23"},
+        {dnsType:"NS", name:"minato-bank-login.example.", ttl:3600, target:"ns1.fast-dns.example."} ]}},
+      notes:{
+        "DNSData.dnsRecords[0].address":"WebサーバーのIPアドレス",
+        "DNSData.dnsRecords":"MX・TXTのレコードがない" } },
+  ],
+},
+
+"DNS Chronicle API": {
+  summary: "ドメイン名を渡すと過去に使っていたIPアドレスの履歴が、IPアドレスを渡すと過去にそのIPを使っていたドメインが返る。",
+  delivery: ["API", "Web画面", "データベース"],
+  usage: "ドメインのIPアドレスの移り変わりや、あるIPを過去に使っていたドメインを調べる。",
+  request: {
+    method: "POST",
+    endpoint: "https://dns-history.whoisxmlapi.com/api/v1",
+    body: {apiKey:KEY, searchType:"forward", recordType:"a", domainName:"{q}"},
+    params: [P_KEY,
+      {name:"searchType", value:"forward", desc:"forward＝ドメイン→過去のIP／reverse＝IP→過去のドメイン"},
+      {name:"recordType", value:"a", desc:"a＝IPv4／aaaa＝IPv6"},
+      {name:"domainName", value:"{q}", desc:"調べたいドメイン名", user:true}],
+  },
+  samples: [
+    { label:"ドメインのIPの履歴（forward）", q:"minato-bank.example",
+      point:"2016年と2021年で使っていたIPアドレスが違う。サーバーを移転した時期が分かる。",
+      output:{result:{count:3, records:[
+        {date:"2016-05-12", ips:[{ip:"192.0.2.15", wildcard:false}]},
+        {date:"2021-09-03", ips:[{ip:"203.0.113.10", wildcard:false}]}, MORE ]}},
+      notes:{
+        "result.count":"履歴が3件",
+        "result.records[0].ips[0].ip":"2016年に使っていたIP",
+        "result.records[1].ips[0].ip":"2021年に移転した先のIP" } },
+    { label:"IPを使っていたドメイン（reverse）", q:"198.51.100.23",
+      request:{ body:{apiKey:KEY, searchType:"reverse", recordType:"a", ipAddress:"{q}"},
+        params:[P_KEY,
+          {name:"searchType", value:"reverse", desc:"forward＝ドメイン→過去のIP／reverse＝IP→過去のドメイン"},
+          {name:"recordType", value:"a", desc:"a＝IPv4／aaaa＝IPv6"},
+          {name:"ipAddress", value:"{q}", desc:"調べたいIPアドレス", user:true}] },
+      point:"このIPアドレスを使ったことのあるドメインが41件ある。最近、似た名前のドメインが使い始めている。",
+      output:{result:{count:41, records:[
+        {date:"2026-12-07", domains:[{domain:"minato-bank-login.example", wildcard:false},{domain:"minato-pay-verify.example", wildcard:false}]},
+        {date:"2026-10-02", domains:[{domain:"shop-sale-777.example", wildcard:false}]}, MORE ]}},
+      notes:{
+        "result.count":"このIPを使ったドメインが41件",
+        "result.records[0].date":"観測した日",
+        "result.records[0].domains[1].domain":"似た名前のドメインも同じIP" } },
+  ],
+},
+
+"Reverse DNS/MX/NS API": {
+  summary: "メールサーバー名・ネームサーバー名・DNSの値を渡すと、それを使っているドメインの一覧が返る。",
+  delivery: ["API", "Web画面（Reverse DNS Search など）"],
+  usage: "同じメールサーバーやDNSの設定を共有するドメイン（同じ運営者の可能性があるもの）を探す。",
+  outputNote: "first_seen・last_visit はUNIX時刻（1970年からの秒数）。",
+  samples: [
+    { label:"Reverse MX：同じメールサーバー", q:"mail.fast-mail.example",
+      request:{ method:"GET", endpoint:"https://reverse-mx.whoisxmlapi.com/api/v1",
+        params:[P_KEY, {name:"mx", value:"{q}", desc:"調べたいメールサーバー名", user:true}] },
+      point:"同じメールサーバーを使うドメインが3件。どれも最近現れた、銀行や商社に似た名前。",
+      output:{current_page:0, size:3, result:[
+        {name:"minato-bank-login.example", first_seen:1796515200, last_visit:1796688000},
+        {name:"minato-pay-verify.example", first_seen:1796601600, last_visit:1796688000},
+        {name:"kaigan-support-login.example", first_seen:1795132800, last_visit:1796688000} ]},
+      notes:{
+        "size":"3件",
+        "result[0].first_seen":"初めて観測：2026-12-06",
+        "result[2].name":"別の会社に似た名前も同じサーバー" } },
+    { label:"Reverse NS：同じネームサーバー", q:"ns1.fast-dns.example",
+      request:{ method:"GET", endpoint:"https://reverse-ns.whoisxmlapi.com/api/v1",
+        params:[P_KEY, {name:"ns", value:"{q}", desc:"調べたいネームサーバー名", user:true}] },
+      point:"このネームサーバーを使うドメインは多数ある。1回で返るのは300件までで、続きは次のページで取得する。",
+      output:{current_page:0, size:300, result:[
+        {name:"minato-bank-login.example", first_seen:1796515200, last_visit:1796688000},
+        {name:"parcel-redelivery-jp.example", first_seen:1795132800, last_visit:1796688000}, MORE ]},
+      notes:{ "size":"300＝1回の上限。続きは次のページ" } },
+    { label:"Reverse DNS：同じTXTの値", q:"*verify-code=8f3k2*",
+      request:{ method:"POST", endpoint:"https://reverse-dns.whoisxmlapi.com/api/v1",
+        body:{apiKey:KEY, recordType:"txt", terms:[{field:"value", term:"{q}"}]},
+        params:[P_KEY,
+          {name:"recordType", value:"txt", desc:"検索するレコードの種類（soa・txt・cname）"},
+          {name:"terms[0].term", value:"{q}", desc:"探したい値（* が使える）", user:true}] },
+      point:"同じ確認コードをDNSに設定しているドメインが2件。同じ人が設定した可能性がある。",
+      output:{size:2, result:[
+        {name:"minato-bank-login.example", value:"verify-code=8f3k2a9", first_seen:1796515200, last_visit:1796688000},
+        {name:"minato-pay-verify.example", value:"verify-code=8f3k2a9", first_seen:1796601600, last_visit:1796688000} ]},
+      notes:{
+        "result[0].value":"設定されている値",
+        "result[1].name":"同じ値を持つ別のドメイン" } },
+  ],
+},
+
+/* ---------------- IP/インフラ ---------------- */
+"Reverse IP API": {
+  summary: "IPアドレスを渡すと、そのIPアドレス上にあるドメインの一覧が返る。",
+  delivery: ["API", "Web画面"],
+  usage: "あるIPアドレスに、ほかにどんなサイトが載っているかを調べる。",
+  request: {
+    method: "GET",
+    endpoint: "https://reverse-ip.whoisxmlapi.com/api/v1",
+    params: [P_KEY, {name:"ip", value:"{q}", desc:"調べたいIPアドレス（IPv4）", user:true}],
+  },
+  outputNote: "first_seen・last_visit はUNIX時刻（1970年からの秒数）。",
+  samples: [
+    { label:"専用サーバー", q:"203.0.113.10",
+      point:"このIPにあるのは自社のドメインだけ。",
+      output:{current_page:0, size:2, result:[
+        {name:"minato-bank.example", first_seen:1694649600, last_visit:1796688000},
+        {name:"www.minato-bank.example", first_seen:1694649600, last_visit:1796688000} ]},
+      notes:{ "size":"このIPにあるドメインは2件" } },
+    { label:"共有サーバー", q:"198.51.100.23",
+      point:"多数のサイトが同じサーバーに同居している。同居しているだけでは、同じ運営者とは限らない。",
+      output:{current_page:0, size:300, result:[
+        {name:"minato-bank-login.example", first_seen:1796515200, last_visit:1796688000},
+        {name:"minato-pay-verify.example", first_seen:1796601600, last_visit:1796688000},
+        {name:"shop-sale-777.example", first_seen:1749513600, last_visit:1796688000}, MORE ]},
+      notes:{
+        "size":"300＝1回の上限。さらに続きがある",
+        "result[1].name":"似た名前のドメインも同じサーバー" } },
+  ],
+},
+
+"IP Geolocation API": {
+  summary: "IPアドレスを渡すと、おおよその所在地（国・地域・市区町村）と回線の情報が返る。",
+  delivery: ["API", "Bulk API", "データベース", "Web画面"],
+  usage: "IPアドレスから、おおよその国・地域と回線の種類を推定する。",
+  request: {
+    method: "GET",
+    endpoint: "https://ip-geolocation.whoisxmlapi.com/api/v1",
+    params: [P_KEY, {name:"ipAddress", value:"{q}", desc:"調べたいIPアドレス（ドメイン・メールアドレスでも可）", user:true}],
+  },
+  samples: [
+    { label:"国内の家庭向け回線", q:"203.0.113.55",
+      point:"東京都港区あたりの、一般的な家庭・事業所向け回線からのアクセス。",
+      output:{ip:"203.0.113.55",
+        location:{country:"JP", region:"Tokyo", city:"Minato", timezone:"+09:00"},
+        isp:"Example Hikari Net", connectionType:"broadband",
+        as:{asn:64500, name:"EXAMPLE-HIKARI", type:"Cable/DSL/ISP"}},
+      notes:{
+        "location.country":"国：日本",
+        "location.city":"市区町村：港区（推定）",
+        "isp":"回線事業者",
+        "connectionType":"固定回線（家庭・事業所）",
+        "as.type":"一般的なプロバイダ" } },
+    { label:"海外のデータセンター", q:"198.51.100.23",
+      point:"オランダのクラウド事業者のIPアドレス。個人の回線ではなく、サーバーからのアクセス。",
+      output:{ip:"198.51.100.23",
+        location:{country:"NL", region:"North Holland", city:"Amsterdam", timezone:"+01:00"},
+        isp:"Example Cloud B.V.", connectionType:"",
+        as:{asn:64501, name:"EXAMPLE-CLOUD", type:"Content"}},
+      notes:{
+        "location.country":"国：オランダ",
+        "isp":"クラウド事業者",
+        "as.type":"Content＝ホスティング・コンテンツ事業者" } },
+  ],
+},
+
+"IP Netblocks API": {
+  summary: "IPアドレスを渡すと、そのIPを含むアドレスの範囲と、範囲を管理する組織が返る。",
+  delivery: ["API", "Web画面", "データベース"],
+  usage: "IPアドレスがどの組織のネットワークに属するかを確認する。",
+  request: {
+    method: "GET",
+    endpoint: "https://ip-netblocks.whoisxmlapi.com/api/v2",
+    params: [P_KEY, {name:"ip", value:"{q}", desc:"調べたいIPアドレス（組織名・AS番号でも検索できる）", user:true}],
+  },
+  samples: [
+    { label:"企業が自分で持つ範囲", q:"203.0.113.10",
+      point:"このIPアドレスは、ミナト銀行が管理する範囲に含まれている。",
+      output:{search:"203.0.113.10", result:{count:1, inetnums:[
+        {inetnum:"203.0.113.0 - 203.0.113.255", netname:"MINATO-BANK-NET",
+         as:{asn:64502, name:"MINATO-BANK"}, org:{name:"Minato Bank, Ltd."}, country:"JP"} ]}},
+      notes:{
+        "result.inetnums[0].inetnum":"このIPを含む範囲",
+        "result.inetnums[0].org.name":"範囲を管理する組織",
+        "result.inetnums[0].country":"国：日本" } },
+    { label:"クラウド事業者の範囲", q:"198.51.100.23",
+      point:"IPの管理者はクラウド事業者。そのIPで動くサイトの運営者とは別。",
+      output:{search:"198.51.100.23", result:{count:1, inetnums:[
+        {inetnum:"198.51.100.0 - 198.51.100.255", netname:"EXAMPLE-CLOUD-NL",
+         as:{asn:64501, name:"EXAMPLE-CLOUD"}, org:{name:"Example Cloud B.V."}, country:"NL"} ]}},
+      notes:{
+        "result.inetnums[0].org.name":"管理者：クラウド事業者",
+        "result.inetnums[0].country":"国：オランダ" } },
+  ],
+},
+
+/* ---------------- アクセス元属性 ---------------- */
+"VPN & Proxy Detection API": {
+  summary: "IPアドレスを渡すと、VPN・プロキシ・Torなどを経由したアクセスかどうかと、リスクスコアが返る。",
+  delivery: ["API", "Batch API（100件まで）", "データフィード", "Web画面"],
+  usage: "会員登録・ログイン・決済のアクセス元が、VPN・プロキシ・Torを経由していないか確認する。",
+  request: {
+    method: "GET",
+    endpoint: "https://vpn-proxy-detection.whoisxmlapi.com/api/v1",
+    params: [P_KEY, {name:"ipAddress", value:"{q}", desc:"調べたいIPアドレス（IPv4）", user:true}],
+  },
+  outputNote: "主要な項目だけを抜粋。返る項目は契約プランによって異なる（事業者名など）。",
+  samples: [
+    { label:"商用VPN", q:"192.0.2.44",
+      point:"商用VPNを経由したアクセス。本来の所在地は分からない。",
+      output:{ip:"192.0.2.44", network:"192.0.2.0/24", classification:"vpn", provider:"ExampleVPN",
+        is_vpn:true, is_tor:false, is_residential_proxy:false, risk_score:80,
+        last_seen:"2026-12-08T11:20:00Z", freshness_class:"current"},
+      notes:{
+        "classification":"判定：VPN",
+        "provider":"VPN事業者の名前",
+        "risk_score":"リスク（0〜100）",
+        "freshness_class":"current＝最近も観測されている" } },
+    { label:"Tor", q:"192.0.2.77",
+      point:"匿名化ネットワーク（Tor）の出口からのアクセス。リスクは最大。",
+      output:{ip:"192.0.2.77", network:"192.0.2.0/24", classification:"tor", provider:null,
+        is_vpn:false, is_tor:true, is_residential_proxy:false, risk_score:100,
+        last_seen:"2026-12-09T02:05:00Z", freshness_class:"current"},
+      notes:{
+        "classification":"判定：Tor",
+        "risk_score":"リスク：最大" } },
+    { label:"住宅用プロキシ", q:"203.0.113.88",
+      point:"一般家庭の回線を中継に使ったアクセス。普通の利用者と見分けにくい。",
+      output:{ip:"203.0.113.88", network:"203.0.113.0/24", classification:"residential_proxy", provider:null,
+        is_vpn:false, is_tor:false, is_residential_proxy:true, risk_score:90,
+        last_seen:"2026-12-08T22:41:00Z", freshness_class:"current"},
+      notes:{
+        "classification":"判定：住宅用プロキシ",
+        "is_residential_proxy":"家庭の回線を経由した中継",
+        "risk_score":"リスク（0〜100）" } },
+  ],
+},
+
+/* ---------------- 脅威情報 ---------------- */
+"Domain Reputation API": {
+  summary: "ドメイン名を渡すと、安全性のスコア（0〜100）と、減点の理由が返る。",
+  delivery: ["API", "Web画面"],
+  usage: "ドメインの安全性を、スコアと減点理由で確認する。",
+  request: {
+    method: "GET",
+    endpoint: "https://domain-reputation.whoisxmlapi.com/api/v2",
+    params: [P_KEY,
+      {name:"domainName", value:"{q}", desc:"調べたいドメイン名", user:true},
+      {name:"mode", value:"fast", desc:"fast＝主要な検査のみ／full＝すべての検査"}],
+  },
+  outputNote: "testResults には、減点につながった検査だけが並ぶ。",
+  samples: [
+    { label:"正規のドメイン", q:"minato-bank.example",
+      point:"スコアは96と高い。減点は軽微なものだけ。",
+      output:{mode:"fast", reputationScore:96.4, testResults:[
+        {test:"WHOIS Domain check", testCode:93, warnings:[{warningDescription:"Owner details are publicly available"}]} ]},
+      notes:{
+        "reputationScore":"スコア：100に近いほど安全",
+        "testResults[0].warnings[0].warningDescription":"減点理由：登録者が公開されている（軽微）" } },
+    { label:"不審なドメイン", q:"minato-bank-login.example",
+      point:"スコアは12と低い。マルウェア・フィッシングのリストへの掲載、登録の新しさなどで減点されている。",
+      output:{mode:"fast", reputationScore:12.5, testResults:[
+        {test:"Malware databases check", testCode:82, warnings:[{warningDescription:"Domain is listed in a malware or phishing database"}]},
+        {test:"WHOIS Domain check", testCode:93, warnings:[{warningDescription:"Domain was registered recently"}]},
+        {test:"SSL certificate validity", testCode:87, warnings:[{warningDescription:"Recently obtained certificate"}]} ]},
+      notes:{
+        "reputationScore":"スコア：0に近いほど危険",
+        "testResults[0].warnings[0].warningDescription":"危険なサイトのリストに掲載",
+        "testResults[1].warnings[0].warningDescription":"最近登録されたドメイン",
+        "testResults[2].warnings[0].warningDescription":"証明書も取得したばかり" } },
+  ],
+},
+
+"Threat Intelligence API": {
+  summary: "ドメイン・URL・IPアドレスなどを渡すと、既知の脅威リストに載っているかと、その種類が返る。",
+  delivery: ["API", "データフィード", "Web画面"],
+  usage: "ドメインやIPが、既知の脅威リスト（フィッシング・マルウェアなど）に載っているか照合する。",
+  request: {
+    method: "GET",
+    endpoint: "https://threat-intelligence.whoisxmlapi.com/api/v1",
+    params: [P_KEY, {name:"ioc", value:"{q}", desc:"調べたい値（ドメイン・URL・IP・ファイルのハッシュなど。* が使える）", user:true}],
+  },
+  samples: [
+    { label:"脅威リストに該当", q:"minato-bank-login.example",
+      point:"フィッシングサイトとして、2日前から観測されている。",
+      output:{total:1, results:[
+        {firstSeen:"2026-12-07T00:00:00Z", lastSeen:"2026-12-09T00:00:00Z", threatType:"phishing", iocType:"domain", value:"minato-bank-login.example"} ]},
+      notes:{
+        "total":"1件該当",
+        "results[0].firstSeen":"初めて観測した日",
+        "results[0].threatType":"脅威の種類：フィッシング" } },
+    { label:"該当なし", q:"minato-bank.example",
+      point:"既知の脅威リストには載っていない。",
+      output:{total:0, results:[]},
+      notes:{ "total":"0件＝リストに該当なし" } },
+  ],
+},
+
+"First Watch Malicious Domains": {
+  kind: "feed",
+  summary: "登録された直後に、悪性と予測されたドメインのリストが毎日届く。",
+  delivery: ["データフィード（日次CSV）", "API"],
+  feedNote: "入力はない。登録直後のドメインを解析し、悪性と予測したもののリストが毎日ファイルで配信される。",
+  usage: "まだ攻撃に使われる前の危険なドメインを、ブロックリストに先回りで取り込む。",
+  outputNote: "ファイルの先頭部分を抜粋。",
+  samples: [
+    { label:"ドメイン名だけのファイル",
+      point:"悪性と予測されたドメイン名が1行ずつ並ぶ。そのままブロックリストに使える。",
+      output:{type:"text", lines:[
+        "domainName",
+        "minato-bank-login.example",
+        "minato-pay-verify.example",
+        "parcel-redelivery-jp.example",
+        "…"]},
+      notes:{0:"列：ドメイン名", 1:"悪性と予測されたドメイン"} },
+    { label:"登録情報つきのファイル",
+      point:"ドメイン名に加え、ネームサーバーや登録日時などの登録情報が付いてくる。",
+      output:{type:"text", lines:[
+        "reason,domainName,nameServers,createdDateRaw",
+        "added,minato-bank-login.example,ns1.fast-dns.example,2026-12-06T09:41",
+        "added,minato-pay-verify.example,ns1.fast-dns.example,2026-12-07T01:02",
+        "…"]},
+      notes:{0:"列（抜粋）：理由・ドメイン・NS・登録日時", 1:"added＝新しく登録された"} },
+  ],
+},
+
+/* ---------------- ブランド監視 ---------------- */
+"Brand Alert API": {
+  summary: "ブランド名を渡すと、その名前を含む（似た）ドメインの新規登録・変更・削除の一覧が返る。",
+  delivery: ["API", "Web画面（Brand Monitor）"],
+  usage: "ブランド名を含む・似たドメインの新規登録などを毎日検知する。",
+  request: {
+    method: "POST",
+    endpoint: "https://brand-alert.whoisxmlapi.com/api/v2",
+    body: {apiKey:KEY, sinceDate:"2026-12-07", mode:"purchase", withTypos:"{typos}", includeSearchTerms:["{q}"]},
+    params: [P_KEY,
+      {name:"includeSearchTerms", value:"{q}", desc:"監視したいブランド名（最大4語）", user:true},
+      {name:"sinceDate", value:"2026-12-07", desc:"この日以降の変化を取得"},
+      {name:"withTypos", value:"{typos}", desc:"true＝よくある誤綴りも自動で含める"},
+      {name:"mode", value:"purchase", desc:"preview＝件数だけ／purchase＝一覧を取得"}],
+  },
+  samples: [
+    { label:"ブランド名で検索", q:"minato-bank", vars:{typos:false},
+      point:"ここ2日で、ブランド名を含むドメインが2件登録され、1件が削除された。",
+      output:{domainsCount:3, domainsList:[
+        {domainName:"minato-bank-login.example", action:"added", date:"2026-12-07"},
+        {domainName:"minato-bank-secure.example", action:"added", date:"2026-12-08"},
+        {domainName:"minato-bank-campaign.example", action:"dropped", date:"2026-12-08"} ]},
+      notes:{
+        "domainsCount":"3件",
+        "domainsList[0].action":"added＝新しく登録された",
+        "domainsList[2].action":"dropped＝登録が消えた" } },
+    { label:"誤綴りも含める", q:"minato-bank", vars:{typos:true},
+      point:"綴りを少し変えた、見間違えやすいドメインも見つかる。",
+      output:{domainsCount:5, domainsList:[
+        {domainName:"minato-bank-login.example", action:"added", date:"2026-12-07"},
+        {domainName:"minato-bnak.example", action:"added", date:"2026-12-07"},
+        {domainName:"mlnato-bank.example", action:"added", date:"2026-12-08"}, MORE ]},
+      notes:{
+        "domainsList[1].domainName":"文字を入れ替えた名前",
+        "domainsList[2].domainName":"i を l に変えた名前" } },
+  ],
+},
+
+"Registrant Alert API": {
+  summary: "登録者名・組織名・メールアドレスなどを渡すと、その登録者のドメインの増減の一覧が返る。",
+  delivery: ["API", "Web画面（Registrant Monitor）"],
+  usage: "特定の登録者（組織名・メールなど）が、ドメインを新しく取得したり手放したりしたことを検知する。",
+  request: {
+    method: "POST",
+    endpoint: "https://registrant-alert.whoisxmlapi.com/api/v2",
+    body: {apiKey:KEY, sinceDate:"2026-11-01", mode:"purchase", basicSearchTerms:{include:["{q}"]}},
+    params: [P_KEY,
+      {name:"basicSearchTerms.include", value:"{q}", desc:"監視したい登録者の情報（組織名・氏名・メールなど）", user:true},
+      {name:"sinceDate", value:"2026-11-01", desc:"この日以降の変化を取得"},
+      {name:"mode", value:"purchase", desc:"preview＝件数だけ／purchase＝一覧を取得"}],
+  },
+  samples: [
+    { label:"組織名で監視", q:"Kaigan Trading Inc.",
+      point:"この組織が11月に1件のドメインを新しく取得し、1件を手放した。",
+      output:{domainsCount:2, domainsList:[
+        {domainName:"kaigan-pay.example", action:"added", date:"2026-11-18"},
+        {domainName:"kaigan-shop.example", action:"dropped", date:"2026-11-25"} ]},
+      notes:{
+        "domainsList[0].action":"added＝新しく取得",
+        "domainsList[1].action":"dropped＝手放した" } },
+    { label:"メールアドレスで監視", q:"admin@kaigan-trading.example",
+      point:"このメールアドレスで登録されたドメインの、登録内容が更新された。",
+      output:{domainsCount:1, domainsList:[
+        {domainName:"kaigan-trading.example", action:"updated", date:"2026-12-02"} ]},
+      notes:{ "domainsList[0].action":"updated＝登録内容が変わった" } },
+  ],
+},
+
+"Bulk Registration Risk（旧Typosquatting）": {
+  summary: "ドメイン名を渡すと、同じ日にまとめて登録されたドメイン群（グループ）に属しているかが返る。旧称はTyposquatting Data Feed / API。",
+  delivery: ["API", "データフィード（日次）"],
+  usage: "なりすまし目的でまとめて登録されたドメイン群を、1件のドメインから芋づる式に把握する。",
+  request: {
+    method: "GET",
+    endpoint: "https://bulk-registration-risk.whoisxmlapi.com/api/v1/checkDomain",
+    params: [P_KEY, {name:"domainName", value:"{q}", desc:"調べたいドメイン名", user:true}],
+  },
+  samples: [
+    { label:"グループに属しているか確認", q:"minato-bank-login.example",
+      point:"このドメインは、12月6日に18件まとめて登録されたグループの1つ。",
+      output:[{date:"2026-12-06", groupNumber:42, totalNoOfGrpMembers:18}],
+      notes:{
+        "[0].date":"グループを検知した日",
+        "[0].groupNumber":"その日のグループ番号",
+        "[0].totalNoOfGrpMembers":"一緒に登録されたドメインが18件" } },
+    { label:"グループの中身を取得", q:"42",
+      request:{ endpoint:"https://bulk-registration-risk.whoisxmlapi.com/api/v1/getGroup",
+        params:[P_KEY,
+          {name:"date", value:"2026-12-06", desc:"グループを検知した日", user:true},
+          {name:"groupNumber", value:"{q}", desc:"グループ番号", user:true}] },
+      point:"同じグループの18件が分かる。似た名前のドメインがまとめて用意されている。",
+      output:[
+        {date:"2026-12-06", groupNumber:42, groupMemberNumber:1, totalNoOfGrpMembers:18, domain:"minato-bank-login.example"},
+        {date:"2026-12-06", groupNumber:42, groupMemberNumber:2, totalNoOfGrpMembers:18, domain:"minato-bank-secure.example"},
+        {date:"2026-12-06", groupNumber:42, groupMemberNumber:3, totalNoOfGrpMembers:18, domain:"minato-bank-verify.example"}, MORE ],
+      notes:{
+        "[1].domain":"同じ日にまとめて登録された別ドメイン",
+        "[2].domain":"同上" } },
+  ],
+},
+
+/* ---------------- メール ---------------- */
+"Email Verification API": {
+  summary: "メールアドレスを渡すと、書式・ドメイン・メールボックスの実在・使い捨てかどうかなどの検証結果が返る。",
+  delivery: ["API", "Web画面"],
+  usage: "メールアドレスが実在し、届くかを登録時に確認する。",
+  request: {
+    method: "GET",
+    endpoint: "https://emailverification.whoisxmlapi.com/api/v3",
+    params: [P_KEY, {name:"emailAddress", value:"{q}", desc:"調べたいメールアドレス", user:true}],
+  },
+  outputNote: "検証結果は文字列の \"true\" / \"false\" で返る。",
+  samples: [
+    { label:"有効なアドレス", q:"taro.yamada@minato-bank.example",
+      point:"書式・ドメイン・メールボックスのすべてに問題がない。",
+      output:{emailAddress:"taro.yamada@minato-bank.example", formatCheck:"true", dnsCheck:"true", smtpCheck:"true",
+        freeCheck:"false", disposableCheck:"false", catchAllCheck:"false", mxRecords:["mail.minato-bank.example"]},
+      notes:{
+        "formatCheck":"書式は正しい",
+        "dnsCheck":"ドメインにメールの設定がある",
+        "smtpCheck":"メールボックスが存在する",
+        "disposableCheck":"使い捨てではない" } },
+    { label:"使い捨てアドレス", q:"test123@temp-inbox.example",
+      point:"届くアドレスだが、一時的に使う使い捨てのサービス。",
+      output:{emailAddress:"test123@temp-inbox.example", formatCheck:"true", dnsCheck:"true", smtpCheck:"true",
+        freeCheck:"false", disposableCheck:"true", catchAllCheck:"false", mxRecords:["mx.temp-inbox.example"]},
+      notes:{ "disposableCheck":"使い捨てアドレス" } },
+    { label:"存在しないアドレス", q:"taro.yamda@minato-bank.example",
+      point:"ドメインは正しいが、メールボックスが存在しない。入力ミスの可能性がある。",
+      output:{emailAddress:"taro.yamda@minato-bank.example", formatCheck:"true", dnsCheck:"true", smtpCheck:"false",
+        freeCheck:"false", disposableCheck:"false", catchAllCheck:"false", mxRecords:["mail.minato-bank.example"]},
+      notes:{
+        "dnsCheck":"ドメインは正しい",
+        "smtpCheck":"メールボックスが存在しない" } },
+  ],
+},
+
+"Bulk Email Verification API": {
+  summary: "メールアドレスのリストを渡すと、各アドレスの検証結果がまとめて返る。",
+  delivery: ["Bulk API（1回5万件まで）", "Web画面"],
+  usage: "顧客リストのメールアドレスを一括で検証し、届かないアドレスを除く。",
+  request: {
+    method: "POST",
+    endpoint: "https://emailverification.whoisxmlapi.com/api/bevService/request",
+    note: "① リストを送ると受付番号（id）が返る　② 受付番号を /request/completed に送って結果を受け取る（下の出力は②）",
+    body: {apiKey:KEY, emails:"{list}", format:"json"},
+    params: [P_KEY,
+      {name:"emails", value:"{listText}", desc:"検証したいメールアドレスのリスト", user:true},
+      {name:"format", value:"json", desc:"json または csv"}],
+  },
+  outputNote: "各アドレスの検証項目は一部を抜粋。",
+  samples: [
+    { label:"顧客リスト（抜粋）",
+      vars:{list:["taro.yamada@minato-bank.example","hanako@temp-inbox.example","taro.yamda@minato-bank.example"], listText:"3件のメールアドレス"},
+      point:"アドレスごとに ok / bad / smtp-failed の判定が付く。ok 以外を配信リストから除ける。",
+      output:{response:[
+        {emailAddress:"taro.yamada@minato-bank.example", smtpCheck:"true", disposableCheck:"false", result:"ok"},
+        {emailAddress:"hanako@temp-inbox.example", smtpCheck:"true", disposableCheck:"true", result:"bad"},
+        {emailAddress:"taro.yamda@minato-bank.example", smtpCheck:"false", disposableCheck:"false", result:"smtp-failed"} ]},
+      notes:{
+        "response[0].result":"ok＝問題なし",
+        "response[1].result":"bad＝使い捨てなどで不合格",
+        "response[2].result":"smtp-failed＝メールボックスがない" } },
+  ],
+},
+
+/* ---------------- Web/証明書 ---------------- */
+"Website Categorization API": {
+  summary: "ドメイン名を渡すと、サイトの内容のカテゴリ（業種・分野）が返る。",
+  delivery: ["API", "Bulk", "データベース", "Web画面"],
+  usage: "サイトの内容をカテゴリで判定する。申告された事業内容と合っているかの確認などに使う。",
+  request: {
+    method: "POST",
+    endpoint: "https://website-categorization.whoisxmlapi.com/api/v4/categorize",
+    body: {domain:"{q}"},
+    params: [{name:"apiKey", value:KEY, desc:"契約ごとに発行されるキー（URLに付ける）", in:"query"},
+      {name:"domain", value:"{q}", desc:"調べたいドメイン名", user:true}],
+  },
+  outputNote: "カテゴリは広告業界の標準分類（IAB）。最大3つの候補が返る（ここでは第1候補のみ）。",
+  samples: [
+    { label:"金融機関のサイト", q:"minato-bank.example",
+      point:"金融業のサイトと判定された。",
+      output:{domain:"minato-bank.example",
+        primary_category:{name:"Financial Industry", tier1:"Business and Finance", tier2:"Industries", tier3:"Financial Industry",
+          confidence:0.94, path:"Business and Finance > Industries > Financial Industry"},
+        abstain:{is_abstain:false, reason:null}},
+      notes:{
+        "primary_category.path":"分類：ビジネスと金融 > 業界 > 金融業",
+        "primary_category.confidence":"確からしさ（0〜1）",
+        "abstain.is_abstain":"false＝判定できている" } },
+    { label:"中身のないサイト", q:"hikari-logistics.example",
+      point:"売り出し中・準備中のページなど、事業の中身がないため分類されなかった。",
+      output:{domain:"hikari-logistics.example", primary_category:null,
+        abstain:{is_abstain:true, reason:"no_business_purpose"}},
+      notes:{
+        "primary_category":"分類なし",
+        "abstain.reason":"事業の中身がないページ" } },
+  ],
+},
+
+"Screenshot API": {
+  summary: "URLを渡すと、そのページの画面を画像（またはPDF）で返す。",
+  delivery: ["API", "Web画面"],
+  usage: "サイトを自分のPCで開かずに、画面を画像で取得する。不審サイトの確認や記録の保存に使う。",
+  request: {
+    method: "GET",
+    endpoint: "https://website-screenshot.whoisxmlapi.com/api/v1",
+    params: [P_KEY,
+      {name:"url", value:"{q}", desc:"撮影したいページのURL", user:true},
+      {name:"type", value:"png", desc:"jpg・png・pdf"},
+      {name:"width", value:"1280", desc:"画面の幅（px）"}],
+  },
+  outputNote: "画像ファイルそのもの（または base64 の文字列）が返る。下の画面は作例。",
+  samples: [
+    { label:"正規のサイト", q:"https://minato-bank.example/",
+      point:"正規サイトのトップページの見た目を、画像で確認できる。",
+      output:{type:"image", variant:"legit"} },
+    { label:"偽のログインページ", q:"https://minato-bank-login.example/",
+      point:"危険なサイトを開かずに、正規サイトを装ったログイン画面であることを確認できる。",
+      output:{type:"image", variant:"phish"} },
+  ],
+},
+
+"SSL Certificates API": {
+  summary: "ドメイン名を渡すと、そのサイトのSSL証明書の種類・発行元・有効期限が返る。",
+  delivery: ["API", "Web画面", "データベース"],
+  usage: "Webサイトの証明書の種類・発行元・有効期限を確認する。",
+  request: {
+    method: "GET",
+    endpoint: "https://ssl-certificates.whoisxmlapi.com/api/v1",
+    params: [P_KEY,
+      {name:"domainName", value:"{q}", desc:"調べたいドメイン名", user:true},
+      {name:"withChain", value:"0", desc:"1＝中間・ルート証明書も取得"}],
+  },
+  outputNote: "証明書の主要な項目だけを抜粋。",
+  samples: [
+    { label:"正規のサイト", q:"minato-bank.example",
+      point:"組織の実在まで確認された証明書で、記載された組織名も一致している。",
+      output:{domain:"minato-bank.example", ip:"203.0.113.10", port:443, certificates:[
+        {chainHierarchy:"end-user", validationType:"organization",
+         validFrom:"2026-04-01 00:00:00 UTC", validTo:"2027-04-30 23:59:59 UTC",
+         subject:{commonName:"minato-bank.example", organization:"Minato Bank, Ltd."},
+         issuer:{organization:"Example Trust CA", commonName:"Example OV CA"}} ]},
+      notes:{
+        "certificates[0].validationType":"organization＝組織の実在も確認済み",
+        "certificates[0].validTo":"有効期限",
+        "certificates[0].subject.organization":"証明書に書かれた組織名",
+        "certificates[0].issuer.organization":"発行した認証局" } },
+    { label:"不審なサイト", q:"minato-bank-login.example",
+      point:"ドメインの管理者であることだけを確認する証明書で、3日前に発行されたばかり。",
+      output:{domain:"minato-bank-login.example", ip:"198.51.100.23", port:443, certificates:[
+        {chainHierarchy:"end-user", validationType:"domain",
+         validFrom:"2026-12-06 10:02:11 UTC", validTo:"2027-03-06 10:02:10 UTC",
+         subject:{commonName:"minato-bank-login.example"},
+         issuer:{organization:"Example Free CA", commonName:"Example DV CA"}} ]},
+      notes:{
+        "certificates[0].validationType":"domain＝ドメインの管理だけを確認",
+        "certificates[0].validFrom":"3日前に発行" } },
+  ],
+},
+
+/* ---------------- 攻撃面 ---------------- */
+"Attack Surface Discovery API": {
+  kind: "concept",
+  summary: "組織のドメインを起点に、インターネットに公開されている資産を探し、つながりの確からしさや脆弱性をまとめて返す。",
+  delivery: ["API（early access）"],
+  usage: "自社が把握していない公開資産を洗い出し、攻撃の入り口になりうるものを見つける。",
+  concept: {
+    input: ["組織の主なドメイン（例：minato-bank.example）"],
+    output: [
+      "見つかった公開資産（サブドメイン・IPアドレス・証明書など）",
+      "各資産が組織とつながっている確からしさ（スコア）",
+      "ノイズの除外（クラウド事業者の共用IP、ワイルドカード証明書、外部サービスなど）",
+      "脆弱性スキャンの結果（サーバー・Webアプリ）" ],
+    caution: "early access のため、公開ドキュメントに出力の項目名がない。ここでは公開情報にある機能を文章で示している。",
+  },
+},
+
+/* ---------------- 調査・統合（契約形態） ---------------- */
+"Domain Research Suite": {
+  kind: "bundle",
+  summary: "調査ツールと監視ツールをまとめたWeb画面。APIを組み込まなくても、画面から同じデータを使える。",
+  delivery: ["Web画面", "API（同じクレジットで利用）"],
+  usage: "システム連携の前に、担当者が画面で調査・監視を始める。",
+  groups: [
+    ["調査ツール", [
+      ["Domains & Subdomains Discovery","Domains & Subdomains Discovery API"],
+      ["Reverse WHOIS Search","Reverse WHOIS API"],
+      ["WHOIS History Search","WHOIS History API"],
+      ["WHOIS Search","WHOIS API"],
+      ["Reverse DNS Search","Reverse DNS/MX/NS API"],
+      ["Domain Availability Check","Domain Availability API"] ]],
+    ["監視ツール", [
+      ["Domain Monitor（WHOISの変化を監視）",null],
+      ["Registrant Monitor","Registrant Alert API"],
+      ["Brand Monitor","Brand Alert API"] ]],
+  ],
+},
+
+"Security Intelligence Suite": {
+  kind: "bundle",
+  summary: "セキュリティ製品やSOC向けに、データフィードとAPIを3つの段階（Premium・Tier 1・Tier 2）でまとめた契約。",
+  delivery: ["データフィード", "API"],
+  usage: "自社のセキュリティ製品・分析基盤に、ドメイン・DNS・IP・脅威のデータを大量に取り込む。",
+  groups: [
+    ["Premium", [
+      ["Chronicle DNS Database","DNS Chronicle API"],
+      ["Real-time & Historic Whois Streaming",null],
+      ["Enterprise APIs & Threat Intelligence APIs","Threat Intelligence API"],
+      ["Predictive & Confirmed Threat Intelligence Feeds","First Watch Malicious Domains"] ]],
+    ["Tier 1", [
+      ["Real-time Whois Data Coverage",null],
+      ["Real-time DNS Coverage",null],
+      ["Real-time SSL Certificate Streaming",null],
+      ["Predictive Threat Intelligence Feeds",null],
+      ["IP Geolocation & Netblocks Data Coverage","IP Geolocation API"] ]],
+    ["Tier 2", [
+      ["Subdomains Database Feed",null],
+      ["Confirmed Threat Intelligence Feeds",null],
+      ["IP Netblocks（IPv4 + IPv6）","IP Netblocks API"],
+      ["IP Geolocation Database",null],
+      ["Bulk Registration Risk Data Feed（Enriched）","Bulk Registration Risk（旧Typosquatting）"],
+      ["Early DGA Detection Data Feed",null],
+      ["Disposable Email Domains Feed / Free Email Provider Feed",null],
+      ["SSL Certificate Database Feed",null] ]],
+  ],
+},
+
+"Enterprise API Packages": {
+  kind: "bundle",
+  summary: "複数のAPIを、月間のクエリ量を決めた年間契約でまとめて使う形態。",
+  delivery: ["API（年間契約）"],
+  usage: "複数のAPIを業務システムに組み込み、大量に使う。",
+  groups: [
+    ["月間クエリ枠があるAPI", [
+      ["WHOIS / Bulk WHOIS","WHOIS API"],
+      ["Domain Availability","Domain Availability API"],
+      ["IP Geolocation","IP Geolocation API"],
+      ["IP Netblocks","IP Netblocks API"],
+      ["DNS Lookup","DNS Lookup API"],
+      ["Email Verification","Email Verification API"],
+      ["Domain Reputation","Domain Reputation API"],
+      ["Website Categorization","Website Categorization API"],
+      ["Website Contacts",null] ]],
+    ["月間DRSクレジットで使える調査・監視", [
+      ["Reverse WHOIS","Reverse WHOIS API"],
+      ["Registrant Alert","Registrant Alert API"],
+      ["Brand Alert（誤綴りあり／なし）","Brand Alert API"],
+      ["WHOIS History","WHOIS History API"],
+      ["Subdomains Lookup",null],
+      ["Screenshot","Screenshot API"],
+      ["Domains & Subdomains Discovery","Domains & Subdomains Discovery API"],
+      ["Reverse IP","Reverse IP API"],
+      ["Reverse MX / NS / DNS","Reverse DNS/MX/NS API"],
+      ["DNS Chronicle","DNS Chronicle API"] ]],
+  ],
+},
+
+/* ---------------- AI/連携 ---------------- */
+"MCP Server": {
+  kind: "ai",
+  summary: "AIに日本語で質問すると、AIが必要なAPIを選んで呼び出し、結果をまとめて答える。",
+  delivery: ["MCP対応のAIクライアントから接続", "ホスト型／自前で起動"],
+  usage: "APIを組み込まずに、AIとの会話で調査する。複数のAPIを順に使う調査も、AIが自動で行う。",
+  toolsLabel: "AIが呼び出したツール",
+  outputNote: "回答の文面は作例。実際の回答は、使うAIクライアントによって異なる。",
+  samples: [
+    { label:"ドメインが安全か聞く", q:"minato-bank-login.example は安全？",
+      point:"1つの質問で、登録日・ブロックリスト・メール設定などをまとめて確認できる。",
+      output:{type:"chat", tools:["domain_profile"],
+        answer:"危険性が高いと考えられます。\n・登録は3日前（2026-12-06）で、登録者は非公開\n・フィッシングのブロックリストに掲載されている\n・メールの送信元認証（SPF・DMARC）が設定されていない\n正規の minato-bank.example とは別のドメインです。アクセスしないよう社内に周知することをおすすめします。"} },
+    { label:"似たドメインを探す", q:"minato-bank に似たドメインで、最近登録されたものを探して",
+      point:"似たドメインの検索と、怪しいものの確認を、AIが続けて行う。",
+      output:{type:"chat", tools:["lookalike_triage"],
+        answer:"直近7日間に登録された、minato-bank に似たドメインが3件見つかりました。\n1. minato-bank-login.example（12/6登録、フィッシングとして掲載あり）\n2. minato-bank-secure.example（12/8登録、Webサーバーが稼働中）\n3. minato-bnak.example（12/7登録、まだサイトなし）\n優先して確認すべきは 1 と 2 です。"} },
+  ],
+},
+
+"Jake AI": {
+  kind: "ai",
+  summary: "WhoisXML APIのデータにつながった、チャット型の調査アシスタント。ログインしてすぐ使える。",
+  delivery: ["Web画面（チャット）"],
+  usage: "プログラムを書かずに、会話で複数の調査を組み合わせる。",
+  toolsLabel: "使われたデータ",
+  outputNote: "回答の文面は作例。",
+  samples: [
+    { label:"持ち主の変遷と関連ドメイン", q:"kaigan-shoji.example の過去の持ち主と、同じ登録者が持つ他のドメインを教えて",
+      point:"WHOIS履歴と逆引きの2つの調査を、1回の質問でつなげて行える。",
+      output:{type:"chat", tools:["WHOIS History","Reverse WHOIS"],
+        answer:"kaigan-shoji.example の登録者は次のように変わっています。\n・2013年：Kaigan Shoji Co., Ltd.（日本）\n・2021年：Kaigan Trading Inc.（シンガポール）\n・2025年以降：非公開\nKaigan Trading Inc. の名前で登録されたドメインは、ほかに13件あります（kaigan-pay.example、kaigan-support-login.example など）。"} },
+  ],
+},
+
+"Domain Intelligence Advisor": {
+  kind: "note",
+  summary: "ChatGPT上で動くGPT（AIアシスタント）。",
+  delivery: ["ChatGPT（GPT）"],
+  note: "WhoisXML APIの公式サイトに説明ページがないため、入力と出力のデモは作成していない（2026-12-02時点）。",
+},
+};
+
+/* =========================================================
+   描画
+   ========================================================= */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const state = { product: "WHOIS API", sample: 0 };
+
+/* {q} や {mode} を、サンプルの値で置き換える */
+function subst(v, vars){
+  if (typeof v !== "string") return v;
+  const whole = v.match(/^\{(\w+)\}$/);
+  if (whole && whole[1] in vars) return vars[whole[1]];
+  return v.replace(/\{(\w+)\}/g, (m,k) => k in vars ? String(vars[k]) : m);
+}
+function substDeep(o, vars){
+  if (Array.isArray(o)) return o.map(x => substDeep(x, vars));
+  if (o && typeof o === "object"){ const r = {}; for (const k in o) r[k] = substDeep(o[k], vars); return r; }
+  return subst(o, vars);
+}
+
+function buildNav(){
+  const nav = $("#nav"), sel = $("#mnav");
+  nav.innerHTML = ""; sel.innerHTML = "";
+  for (const [cat, prods] of CATALOG){
+    const box = document.createElement("div"); box.className = "cat";
+    box.innerHTML = `<div class="cat-name">${esc(cat)}</div>`;
+    const og = document.createElement("optgroup"); og.label = cat;
+    for (const p of prods){
+      const ready = !!DEMOS[p];
+      const b = document.createElement("button");
+      b.className = "prod"; b.textContent = p + (ready ? "" : "（準備中）");
+      b.disabled = !ready;
+      b.setAttribute("aria-current", p === state.product);
+      b.onclick = () => select(p);
+      box.appendChild(b);
+      const o = document.createElement("option");
+      o.value = p; o.textContent = p + (ready ? "" : "（準備中）"); o.disabled = !ready;
+      o.selected = p === state.product; og.appendChild(o);
+    }
+    nav.appendChild(box); sel.appendChild(og);
+  }
+  sel.onchange = e => select(e.target.value);
+}
+
+function select(p){
+  state.product = p; state.sample = 0;
+  buildNav(); render();
+  window.scrollTo(0, 0);
+}
+
+/* JSON を1行ずつ組み立てる（各行に、その値のパスを持たせる） */
+function jsonLines(value){
+  const lines = [];
+  const pad = n => "  ".repeat(n);
+  const lit = v => typeof v === "string" ? `<span class="s">"${esc(v)}"</span>` : `<span class="n">${esc(String(v))}</span>`;
+  function walk(v, path, depth, key, last){
+    const head = pad(depth) + (key !== null ? `<span class="k">"${esc(key)}"</span>: ` : "");
+    const comma = last ? "" : ",";
+    if (v === MORE){ lines.push({html: pad(depth) + `<span class="dim">…</span>`, path:null}); return; }
+    if (Array.isArray(v)){
+      if (!v.length){ lines.push({html: head + "[]" + comma, path}); return; }
+      lines.push({html: head + "[", path});
+      v.forEach((x,i) => walk(x, `${path}[${i}]`, depth+1, null, i === v.length-1));
+      lines.push({html: pad(depth) + "]" + comma, path:null});
+    } else if (v && typeof v === "object"){
+      const ks = Object.keys(v);
+      if (!ks.length){ lines.push({html: head + "{}" + comma, path}); return; }
+      lines.push({html: head + "{", path});
+      ks.forEach((k,i) => walk(v[k], path ? `${path}.${k}` : k, depth+1, k, i === ks.length-1));
+      lines.push({html: pad(depth) + "}" + comma, path:null});
+    } else {
+      lines.push({html: head + lit(v) + comma, path});
+    }
+  }
+  walk(value, "", 0, null, true);
+  return lines;
+}
+
+/* 2列（コード・注釈）の表示 */
+function codeGrid(rows){
+  return `<div class="out">${rows.map(r => {
+    const k = r.note ? " key" : "";
+    return `<pre class="${k.trim()}">${r.html}</pre><span class="note${k}">${esc(r.note || "")}</span>`;
+  }).join("")}</div>`;
+}
+
+function renderOutputBody(s){
+  const o = s.output;
+  if (o && o.type === "text"){
+    return codeGrid(o.lines.map((l,i) => ({html: esc(l), note: (s.notes || {})[i]})));
+  }
+  if (o && o.type === "image") return renderShot(o.variant, s.q);
+  if (o && o.type === "chat"){
+    const d = DEMOS[state.product];
+    return `<div class="tools">${esc(d.toolsLabel || "使われたツール")}：${o.tools.map(t => `<code>${esc(t)}</code>`).join("")}</div>
+      <div class="bubble ai">${esc(o.answer)}</div>`;
+  }
+  const notes = s.notes || {};
+  const seen = new Set();
+  return codeGrid(jsonLines(o).map(l => {
+    let note = "";
+    if (l.path !== null && notes[l.path] && !seen.has(l.path)){ note = notes[l.path]; seen.add(l.path); }
+    return {html: l.html, note};
+  }));
+}
+
+/* スクリーンショットの作例（実在しない架空のページ） */
+function renderShot(variant, url){
+  const bar = `<div class="shot-bar"><i></i><i></i><i></i><span>${esc(url)}</span></div>`;
+  if (variant === "phish"){
+    return `<div class="shot">${bar}<div class="shot-phish">
+      <div class="warn">お客様の口座は一時的に利用を停止しています。本人確認のため、ログインしてください。</div>
+      <div class="box"><b>ミナト銀行 ログイン</b>
+        <div class="f">ログインID</div><div class="f">パスワード</div><div class="btn">ログイン</div></div>
+    </div></div>`;
+  }
+  return `<div class="shot">${bar}<div class="shot-legit">
+    <div class="top"><span>ミナト銀行</span><span>個人のお客さま　法人のお客さま</span></div>
+    <div class="hero"><b>暮らしに寄り添う、まちの銀行。</b>口座開設はアプリから。</div>
+    <div class="menu"><div>口座を開く</div><div>住宅ローン</div><div>お知らせ</div></div>
+  </div></div>`;
+}
+
+function chipsHtml(d){
+  if (!d.samples || d.samples.length < 2) return "";
+  return `<div class="samples" role="group" aria-label="サンプルを選ぶ">${d.samples.map((x,i) =>
+    `<button class="chip" data-i="${i}" aria-pressed="${i===state.sample}">${esc(x.label)}</button>`).join("")}</div>`;
+}
+
+function renderInput(d, s){
+  const kind = d.kind || "api";
+  if (kind === "feed") return `<div class="noinput">${esc(d.feedNote)}</div>`;
+  if (kind === "ai") return `<div class="bubble user">${esc(s.q)}</div>`;
+
+  const req = Object.assign({}, d.request, s.request || {});
+  const vars = Object.assign({q: s.q}, s.vars || {});
+  const params = req.params.map(p => Object.assign({}, p, {
+    in: p.in || (req.method === "GET" ? "query" : "body"),
+    shown: (() => { const v = subst(p.value, vars); return Array.isArray(v) ? v.join(", ") : String(v); })(),
+  }));
+
+  const qs = params.filter(p => p.in === "query").map(p =>
+    p.user ? `${esc(p.name)}=<span class="hl">${esc(p.shown)}</span>` : `${esc(p.name)}=${esc(p.shown)}`).join("&amp;");
+  let html = `<div class="req"><span class="m">${esc(req.method)}</span>${esc(req.endpoint)}${qs ? "?" + qs : ""}`;
+
+  if (req.method !== "GET" && req.body){
+    const userPaths = params.filter(p => p.user && p.in === "body").map(p => p.name);
+    const hit = path => path !== null && userPaths.some(u => path === u || path.startsWith(u + "[") || path.startsWith(u + "."));
+    html += `<div class="req-body">${jsonLines(substDeep(req.body, vars)).map(l =>
+      `<div class="${hit(l.path) ? "hlline" : ""}">${l.html}</div>`).join("")}</div>`;
+  }
+  html += `</div>`;
+  if (req.note) html += `<div class="req-note">${esc(req.note)}</div>`;
+  html += `<table class="params"><thead><tr><th>パラメータ</th><th>値</th><th>意味</th></tr></thead><tbody>${
+    params.map(p => `<tr class="${p.user ? "user" : ""}"><td>${esc(p.name)}</td><td>${esc(p.shown)}</td><td>${esc(p.desc)}</td></tr>`).join("")
+  }</tbody></table>`;
+  return html;
+}
+
+function renderBundle(d){
+  return `<section aria-labelledby="h-b"><div class="sec-h"><h3 id="h-b">含まれるもの</h3></div><div class="sec-b">${
+    d.groups.map(([g, items]) => `<div class="group-h">${esc(g)}</div><div class="items">${
+      items.map(([label, link]) => link && DEMOS[link]
+        ? `<button class="item" data-link="${esc(link)}" title="${esc(link)} のデモを見る">${esc(label)}</button>`
+        : `<span class="item">${esc(label)}</span>`).join("")
+    }</div>`).join("")
+  }<div class="caution">青い枠の項目は、押すとその製品のデモに移動する。</div></div></section>`;
+}
+
+function renderConcept(d){
+  const c = d.concept;
+  return `<section aria-labelledby="h-in"><div class="sec-h"><h3 id="h-in">入力</h3></div><div class="sec-b">
+      <ul class="plain">${c.input.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></section>
+    <section aria-labelledby="h-out"><div class="sec-h"><h3 id="h-out">出力（概要）</h3></div><div class="sec-b">
+      <ul class="plain">${c.output.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      <div class="caution">${esc(c.caution)}</div></div></section>`;
+}
+
+function render(){
+  const d = DEMOS[state.product];
+  const kind = d.kind || "api";
+  const head = `
+    <div class="head">
+      <div class="head-top">
+        <h2>${esc(state.product)}</h2>
+        <button class="theme-btn" id="themeBtn" type="button">${currentTheme() === "dark" ? "ライトモード" : "ダークモード"}</button>
+      </div>
+      <p>${esc(d.summary)}</p>
+      <div class="badges">${d.delivery.map(x => `<span class="badge">${esc(x)}</span>`).join("")}</div>
+    </div>`;
+
+  let body = "";
+  if (kind === "bundle"){
+    body = renderBundle(d) + pointSection(null, d.usage);
+  } else if (kind === "concept"){
+    body = renderConcept(d) + pointSection(null, d.usage);
+  } else if (kind === "note"){
+    body = `<section><div class="sec-b">${esc(d.note)}</div></section>`;
+  } else {
+    const s = d.samples[state.sample];
+    const chips = chipsHtml(d);
+    const chipsInInput = kind !== "feed";
+    body = `
+      <section aria-labelledby="h-in">
+        <div class="sec-h"><h3 id="h-in">入力</h3>${chipsInInput ? chips : ""}</div>
+        <div class="sec-b">${renderInput(d, s)}</div>
+      </section>
+      <section aria-labelledby="h-out">
+        <div class="sec-h"><h3 id="h-out">出力</h3>${chipsInInput ? "" : chips}</div>
+        <div class="sec-b">${renderOutputBody(s)}${d.outputNote ? `<div class="out-foot">${esc(d.outputNote)}</div>` : ""}</div>
+      </section>
+      ${pointSection(s.point, d.usage)}`;
+  }
+
+  $("#main").innerHTML = head + body + `
+    <footer>出力のフィールド名はWhoisXML APIの公開ドキュメント（2026-12-02取得）に準拠しています。ドメイン名・組織名・IPアドレス・日付などの値はすべて説明用の架空の作例です。</footer>`;
+
+  document.querySelectorAll(".chip").forEach(b => b.onclick = () => { state.sample = +b.dataset.i; render(); });
+  document.querySelectorAll("[data-link]").forEach(b => b.onclick = () => select(b.dataset.link));
+  $("#themeBtn").onclick = () => setTheme(currentTheme() === "dark" ? "light" : "dark");
+}
+
+function pointSection(point, usage){
+  return `<section aria-labelledby="h-pt"><div class="sec-h"><h3 id="h-pt">ポイント</h3></div><div class="sec-b">
+    <dl class="point">${point ? `<dt>この結果の要点</dt><dd>${esc(point)}</dd>` : ""}<dt>何に使うか</dt><dd>${esc(usage)}</dd></dl>
+  </div></section>`;
+}
+
+/* ライト／ダーク切り替え（初期値はOSの設定。選んだ値はこのブラウザに保存） */
+const THEME_KEY = "product-demo-theme";
+function currentTheme(){
+  const t = document.documentElement.dataset.theme;
+  if (t) return t;
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+function setTheme(t){
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+  render();
+}
+try {
+  const saved = localStorage.getItem(THEME_KEY);
+  if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+} catch (e) {}
+// 手動で選んでいない間にOSの設定が変わったら、ボタンの表記を合わせる
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  if (!document.documentElement.dataset.theme) render();
+});
+
+buildNav();
+render();
+</script>
+</body>
+</html>
